@@ -1,4 +1,4 @@
-# SKYSTRIKE — a browser flight game
+# SKYSTRIKE Courier — a mission flight game
 
 [![make.fun best flight game](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261220-1200/xiaomoliqi-boop/skystrike-flight-game/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
@@ -6,71 +6,57 @@
 
 An entry in make.fun's [best flight game bounty](https://make.fun/bounty/best-flight-game-20261220-1200).
 
-**SKYSTRIKE** is a chase-view arcade flight game that runs offline in a desktop browser from its
-own files. You sit behind a propeller fighter over a scrolling coastline — field patches and a
-river below, sea and shoreline to port, snow-capped ranges on both horizons, drifting cloud banks
-and a lit coastal town for scale — and fly complete sorties: a seven-ring course, an intercept
-against drones and fighters (every third sortie, the multi-turret DREADNOUGHT airship), and a
-graded landing on a lit runway with PAPI glidepath lights. Manage the throttle, watch the fuel
-and hull gauges, respect the stall, and chain rings and kills for combo multipliers. A good
-landing refuels and repairs the aircraft and launches the next, harder sortie; a crash ends the
-run with a graded debrief (S/A/B/C/D).
+**SKYSTRIKE Courier** is a chase-view mission flight game that runs offline in a browser from a
+single HTML file. You fly coastal mail routes in one little propeller plane: thread the
+checkpoint rings, drop your cargo on the target (mind the wind drift — a live predicted-impact
+marker shows where the crate will land), then grease the landing on a PAPI-lit runway, graded
+S/A/B/C/D by descent rate, centreline and touchdown zone. Six routes, six weathers, one big job.
 
-![SKYSTRIKE ring course](screenshots/1-ring.jpg)
+![SKYSTRIKE cargo drop in the rain](screenshots/1-delivery.jpg)
 
-## Flying
+## The campaign
 
-- **Chase camera** — the fighter fills the lower frame, banking and pitching against the horizon;
-  the camera eases after it and never fights the pilot.
-- **Flight model** — throttle with lag, speed bled by climbs and fed by descents, bank-driven
-  turns that weaken at low speed, a full stall (nose drop, sink, buffet shake) and an overspeed
-  warning. Heading, altitude and vertical speed are real numbers on real instruments.
-- **Instruments** — a lit panel with round airspeed and altimeter gauges, an artificial horizon
-  that pitches and rolls with the aircraft, a vertical-speed indicator, fuel gauge, throttle and
-  hull bars, a heading tape, and big ALT / SPD / HDG numerals.
-- **Missions** — ring course scored by centring accuracy, intercept with return fire, boss
-  airship with radial and aimed barrages, and landings graded GREASED / SMOOTH / HARD / CRASH by
-  alignment, descent rate and speed.
-- **Resources** — fuel drains with throttle (empty means a sputtering glide), enemy fire and
-  hard landings damage the hull, and combo chains multiply ring, kill and landing scores.
-- **Sound** — synthesised engine hum that follows throttle and airspeed, gunfire, explosions,
-  ring chimes that rise with the combo, stall buffet, warnings and a menu music loop (WebAudio,
-  no audio files).
+- **6 routes, rising difficulty** — Harbor Run (clear, 4 rings, 1 drop) → Coastal Mail
+  (overcast, crosswind) → Rainy Valley (rain, 2 drops) → Dusk Delivery (gusty shear) →
+  Night Freight (moonlit, runway edge lights) → Storm Line (storm, 7 rings, 3 drops).
+  Finish a route to unlock the next; each route awards 0–3 stars by score, with best scores
+  and campaign progress saved locally.
+- **Three phases per route** — checkpoint rings scored by centring accuracy; cargo drops with
+  parachute physics, wind drift and precision tiers (bullseye 500 down to a near-miss 20);
+  and a graded landing with glidepath/centreline guidance, flare, go-around when unstable,
+  and fuel-limited retries.
+- **Weather that flies** — clear, overcast, rain, dusk shear, night and storm change
+  visibility (fog), gusts and turbulence, and cargo drift; rain streaks, lightning and
+  navigation lights sell the mood. Wind speed and direction are on the HUD and in the physics.
+- **A real flight model** — throttle with lag, airspeed/altitude/vertical-speed/compass/fuel
+  instruments, stall buffet and warnings, cargo weight that dulls handling and raises stall
+  speed until you drop it, combo multipliers up to ×3, and time/fuel bonuses.
+- **Sound** — synthesised WebAudio throughout: engine hum following throttle, wind noise,
+  ring chimes, cargo release, bullseye and touchdown cues, thunder. No audio files.
 
 ## Controls
 
-- **Pitch** — W/S or ↑/↓ (↑ climbs, arcade style); the mouse also steers
-- **Bank / turn** — A/D or ←/→; touch drag steers on mobile
-- **Throttle** — Shift/Ctrl, Q/E, mouse wheel, or the on-screen THR ± buttons
-- **Fire** — Space / J, or hold the on-screen FIRE button
-- **Pause** — P or Esc · **Sound** — M · **Restart** — R after a debrief, Enter to launch
+- **Pitch** — W/S or ↑/↓ (↑ climbs, arcade style)
+- **Bank / turn** — A/D or ←/→, or drag (touch supported)
+- **Throttle** — Shift/Ctrl, Q/E, or mouse wheel
+- **Drop cargo** — Space / J, or the on-screen DROP button
+- **Pause** — P or Esc · **Sound** — M · **Restart route** — R
 
 ## Play locally
 
-Requires Node.js 22.18 or later (only for the local server; the game itself is static files).
+Requires Node.js 22.18 or later (only for the local server; the game itself is one static file).
 
 ```sh
 node serve.ts        # serves game/ at http://localhost:8080
 ```
 
-Or serve `game/` with any static HTTP server and open `game/index.html`. ES modules need an
-HTTP origin, so opening the file directly will not load the scripts.
+Or open `game/index.html` with any static HTTP server.
 
 ## Repository layout
 
-- `game/index.html` — page shell, menu/debrief panels and styles; loads the game module
-- `game/src/config.js` — every tuning constant: flight, missions, scoring, palette
-- `game/src/random.js` — seeded random generator for reproducible worlds and screenshots
-- `game/src/input.js` — keyboard, mouse and touch controls
-- `game/src/flight.js` — the flight model: throttle, pitch, bank, speed, stall, heading
-- `game/src/world.js` — terrain, rings, runway, enemies, bullets and particles
-- `game/src/missions.js` — sortie phases, objectives, scoring, landing grading, difficulty
-- `game/src/render.js` — the 3-D scene: sky, terrain, rings, runway, aircraft, effects
-- `game/src/instruments.js` — gauges, heading tape, HUD readouts and warning banners
-- `game/src/audio.js` — synthesised engine, sound effects and music
-- `game/src/shots.js` — deterministic screenshot scenes (`?shot=ring|intercept|landing|menu`)
-- `game/src/main.js` — boot, game loop and screen state machine
-- `screenshots/` — four screenshots of the game (ring course, intercept, landing, menu)
+- `game/index.html` — the whole game: flight model, missions, weather, rendering, instruments
+  and audio in one self-contained file (screenshot hooks: `?shot=menu|brief|drop|storm|landing|debrief`, `?end` for the debrief)
+- `screenshots/` — four screenshots (cargo delivery, storm run, route menu, landing debrief)
 - `main.ts` — the entry program: copies `game/` and `screenshots/` to the output and writes `dossier.json`
 - `vendor/makefun-game.ts` — make.fun's dossier library, unchanged from the kit
 - `serve.ts` — a tiny static server for local play
