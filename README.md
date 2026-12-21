@@ -6,7 +6,7 @@
 
 An entry in make.fun's [best flight game bounty](https://make.fun/bounty/best-flight-game-20261220-1200).
 
-**SKYSTRIKE Courier** is a chase-view mission flight game in one self-contained HTML file.
+**SKYSTRIKE Courier** is a chase-view mission flight game in plain static files — no build step, no network requests.
 Fly **72 routes across six regions** — Harbor Bay, Vermilion Canyon, Snowfield, Archipelago,
 Dust Desert and Night Port — delivering cargo with a shifting center of gravity, winching
 survivors from the sea, photographing landmarks in the frame, threading canyon arches under a
@@ -14,7 +14,7 @@ height limit, riding thermals with a dead engine, racing your own ghost — then
 landing, graded S/A/B/C/D. Earn 216 stars, unlock regions, refits and liveries, chase 20
 achievements and a date-seeded daily challenge.
 
-![Night carrier-deck approach](screenshots/1-carrier.jpg)
+![Golden-hour chase view banking toward a checkpoint ring over the coast](screenshots/1-cover.jpg)
 ![Cockpit view on a PAPI-guided final](screenshots/2-cockpit.jpg)
 
 ## Mission types (10)
@@ -75,9 +75,13 @@ Or open `game/index.html` with any static HTTP server.
 
 ## Repository layout
 
-- `game/index.html` — the whole game: flight model, 72-route generator, missions, weather,
-  rendering, instruments and audio (screenshot hooks: `?shot=carrier|cockpit|winch|canyon&seed=1`)
-- `screenshots/` — night carrier approach (cover), cockpit final, winch rescue, canyon run
+- `game/index.html` — page shell, styles and panels; the game code is split by job:
+  `campaign.js` (72-route generator, saves), `flight-model.js` (physics, graded landings),
+  `missions.js` (rings, drops, winch, photo), `input.js`, `audio.js`, `render.js` (sky,
+  terrain, aircraft, cockpit), `hud.js` (instruments), `panels.js` (menus, debrief),
+  `autopilot.js` (autopilot + screenshot scenes), `main-loop.js`
+  (screenshot hooks: `?shot=cover|cockpit|winch|map&seed=1`)
+- `screenshots/` — golden-hour chase cover, cockpit final, winch rescue, campaign map
 - `main.ts` — the entry program: copies `game/` and `screenshots/` to the output and writes `dossier.json`
 - `vendor/makefun-game.ts` — make.fun's dossier library, unchanged from the kit
 - `serve.ts` — a tiny static server for local play
