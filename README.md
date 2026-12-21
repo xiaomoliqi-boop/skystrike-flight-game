@@ -14,7 +14,8 @@ height limit, riding thermals with a dead engine, racing your own ghost — then
 landing, graded S/A/B/C/D. Earn 216 stars, unlock regions, refits and liveries, chase 20
 achievements and a date-seeded daily challenge.
 
-![Route map: six regions, 72 routes](screenshots/3-map.jpg)
+![Night carrier-deck approach](screenshots/1-carrier.jpg)
+![Cockpit view on a PAPI-guided final](screenshots/2-cockpit.jpg)
 
 ## Mission types (10)
 
@@ -48,6 +49,9 @@ centreline, touchdown zone and speed — with go-arounds when unstable and fuel 
 - **Daily challenge** — a date-seeded route that changes every day.
 - **Instruments** — airspeed, altimeter, vertical speed, fuel, wind, CG trim gauge,
   objective progress rail, heading tape; stall buffet and warnings included.
+- **Cockpit view (C)** — a full instrument panel: attitude indicator, airspeed and
+  altimeter dials, heading tape, gear lights, stall lamp and throttle quadrant,
+  looking over the cowling and prop arc at PAPI glidepath lights on final.
 - **Sound** — fully synthesised WebAudio: engine, wind, winch, shutter, thermal cues,
   thunder, touchdown. No audio files, no network requests, 60 fps.
 
@@ -57,7 +61,7 @@ centreline, touchdown zone and speed — with go-arounds when unstable and fuel 
 - **Bank / turn** — A/D or ←/→, or drag (touch supported)
 - **Throttle** — Shift/Ctrl, Q/E, or mouse wheel
 - **Action** — Space / J: drop cargo, photo shutter, winch (context-sensitive)
-- **Pause** — P or Esc · **Sound** — M · **Restart route** — R
+- **Pause** — P or Esc · **Sound** — M · **Restart route** — R · **Cockpit view** — C
 
 ## Play locally
 
@@ -72,8 +76,8 @@ Or open `game/index.html` with any static HTTP server.
 ## Repository layout
 
 - `game/index.html` — the whole game: flight model, 72-route generator, missions, weather,
-  rendering, instruments and audio (screenshot hooks: `?shot=rescue|canyon|map|debrief&seed=1`)
-- `screenshots/` — rescue debrief, canyon run, route map, landing debrief
+  rendering, instruments and audio (screenshot hooks: `?shot=carrier|cockpit|winch|canyon&seed=1`)
+- `screenshots/` — night carrier approach (cover), cockpit final, winch rescue, canyon run
 - `main.ts` — the entry program: copies `game/` and `screenshots/` to the output and writes `dossier.json`
 - `vendor/makefun-game.ts` — make.fun's dossier library, unchanged from the kit
 - `serve.ts` — a tiny static server for local play

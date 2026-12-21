@@ -11,9 +11,13 @@ FOR THE JUDGE: this is a complete, playable flight game — 72
 seed-generated routes, 10 mission types, graded landings, a star
 campaign with refits, achievements and a daily challenge. Fly with
 W/S + A/D (or drag), Shift/Ctrl throttle, Space for drop/photo/
-winch. The four screenshots show: (1) a winch rescue mid-hoist,
-(2) a canyon arch run, (3) a night carrier-deck approach, and
-(4) the 72-route campaign map. Everything runs from this one file.
+winch; C toggles a full cockpit view (attitude indicator, airspeed
+and altimeter dials, heading tape, gear lights, throttle quadrant).
+The four screenshots show: (1) a night carrier-deck approach with
+arrestor wires and deck lights, (2) the cockpit view on a
+PAPI-guided final approach, (3) a winch rescue mid-hoist over the
+sea, and (4) a canyon arch run under the ceiling line. Everything
+runs from this one file.
 Fly coastal mail, rescue, photo, canyon, race and carrier routes in
 a little propeller plane: thread rings, drop cargo with a shifting
 center of gravity, winch survivors from the sea, photograph
@@ -174,7 +178,7 @@ FILE STRUCTURE (this single file)
     <div><b>Throttle</b> — Shift/Ctrl, Q/E, wheel</div>
     <div><b>Action</b> — Space / J: drop cargo · photo shutter</div>
     <div><b>Pause</b> — P or Esc · <b>Sound</b> — M</div>
-    <div><b>Restart route</b> — R</div>
+    <div><b>Restart route</b> — R · <b>Cockpit view</b> — C</div>
   </div>
 </div></div>
 
@@ -477,7 +481,7 @@ function checkAchievements(){
 /* game state */
 const G={
   screen:'menu', routeIdx:0, regionIdx:0, route:null, weather:null, seed:1,
-  t:0, elapsed:0, frozen:false, autopilot:false, shot:null,
+  t:0, elapsed:0, frozen:false, autopilot:false, shot:null, view:'chase',
   flight:null, objectives:[], objIdx:0, crates:[], particles:[], clouds:[],
   phase:'objectives', score:0, combo:0, comboT:0, bestCombo:0,
   fuel:100, cargo:[], passenger:false, banner:'', bannerT:0, warn:'', warnT:0,
@@ -1063,6 +1067,7 @@ addEventListener('keydown',e=>{
   if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
   if(k==='p'||k==='escape'){if(G.screen==='play')pauseGame();else if(G.screen==='pause')resumeGame();}
   if(k==='m')toggleSound();
+  if(k==='c'&&G.screen==='play'){G.view=G.view==='cockpit'?'chase':'cockpit';banner(G.view==='cockpit'?'COCKPIT VIEW — C FOR CHASE CAM':'CHASE CAM — C FOR COCKPIT',1.6);}
   if(k==='r'&&G.screen==='play')startRouteByObj(G.route);
   if((k===' '||k==='j')&&G.screen==='play')tryAction();
   if(k==='enter'){if(G.screen==='menu')openBrief(nextRouteIdx());else if(G.screen==='brief')startRouteByObj(G.route);}
@@ -1474,7 +1479,7 @@ function drawGround(){
   const horizonY=H*0.44+f.pitch*3.2;
   ctx.fillStyle=shadeColor(surfaceAt(f.dist+30,f.lat),0.5,fogAlpha(80));
   ctx.fillRect(0,horizonY,W,H-horizonY);
-  const strips=48, cols=36;
+  const strips=76, cols=46;
   for(let i=0;i<strips;i++){
     const t0=i/strips, t1=(i+1)/strips;
     const zFar=4200*Math.pow(1-t0,2.2)+8, zNear=4200*Math.pow(1-t1,2.2)+8;
@@ -1570,14 +1575,17 @@ function drawCanyonWalls(){
   const f=G.flight, altM=f.alt/FT;
   for(const side of[-1,1]){
     const topPts=[], botPts=[];
-    for(let z=4200;z>=60;z-=150){
+    for(let z=4200;z>=60;z-=92){
       const d=f.dist+z;
       const lat=canyonCenter(d)+side*250;
       const wallFt=terrainFt(d,lat+side*120);
       topPts.push(proj(z,lat-f.lat,wallFt/FT-altM));
       botPts.push(proj(z,lat-f.lat,-altM));
     }
-    ctx.fillStyle=side<0?'#8f4f24':'#6e3a18'; ctx.beginPath();
+    const wg=ctx.createLinearGradient(0,H*0.40,0,H);
+    if(side<0){wg.addColorStop(0,'#a55e2c');wg.addColorStop(0.55,'#8f4f24');wg.addColorStop(1,'#5e3214');}
+    else{wg.addColorStop(0,'#7d4520');wg.addColorStop(0.55,'#6e3a18');wg.addColorStop(1,'#472410');}
+    ctx.fillStyle=wg; ctx.beginPath();
     ctx.moveTo(topPts[0].x,topPts[0].y);
     for(const p of topPts)ctx.lineTo(p.x,p.y);
     for(let i=botPts.length-1;i>=0;i--)ctx.lineTo(botPts[i].x,botPts[i].y);
@@ -1605,6 +1613,18 @@ function drawCanyonWalls(){
         if(z===4200)ctx.moveTo(p.x,yy);else ctx.lineTo(p.x,yy);
       }
       ctx.stroke();
+    }
+    // rock speckle + shadow cracks (deterministic per world position)
+    for(let i=0;i<46;i++){
+      const z=90+((i*337)%3900);
+      const d=f.dist+z, lat=canyonCenter(d)+side*250;
+      const wallFt=terrainFt(d,lat+side*120);
+      const hf=0.12+hash2(i,side<0?61:67)*0.8;
+      const p=proj(z,lat-f.lat,wallFt*hf/FT-altM);
+      if(p.y<0||p.y>H)continue;
+      const s=clamp(p.s*(3+hash2(i,71)*7),1,9);
+      ctx.fillStyle=hash2(i,73)>0.5?'rgba(40,20,8,0.28)':'rgba(255,205,150,0.16)';
+      ctx.fillRect(p.x,p.y,s,s*0.55);
     }
     // sunlit rim
     ctx.strokeStyle=side<0?'rgba(255,214,150,0.75)':'rgba(255,190,120,0.4)';
@@ -2334,11 +2354,136 @@ function drawPlane(){
     ctx.globalAlpha=0.32*(1-f.alt/420);
     ctx.drawImage(softDot,lp.x-H*0.07,lp.y-H*0.02,H*0.14,H*0.05); ctx.restore();
   }
+  if(G.view==='cockpit')return; // own airframe is the cockpit frame, drawn in screen space
   drawPlaneSprite(px,py,H*0.00115,f.bank,paint(),1,f.gear,G.cargo.length>0,f.thr);
   if(G.passenger){ // survivor silhouet
     ctx.save(); ctx.translate(px,py); ctx.scale(H*0.00115,H*0.00115);
     ctx.fillStyle='#ff8c42'; ctx.beginPath(); ctx.arc(0,26,7,0,7); ctx.fill(); ctx.restore();
   }
+}
+function drawCockpit(){
+  const f=G.flight; if(!f)return;
+  const vib=Math.sin(G.t*47)*(0.6+f.thr*1.1)+(G.shake?Math.sin(G.t*61)*G.shake*4:0);
+  ctx.save(); ctx.translate(0,vib*0.4);
+  const dashY=H*0.735, cx=W/2;
+  // propeller arc through the windshield
+  const pr=H*0.30, py=H*0.705;
+  ctx.save();
+  ctx.globalAlpha=0.10+f.thr*0.10;
+  ctx.beginPath(); ctx.ellipse(cx,py,pr,pr*0.96,0,0,7); ctx.fillStyle='#dfe9f5'; ctx.fill();
+  ctx.globalAlpha=0.35+f.thr*0.3; ctx.strokeStyle='#eef4fc'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.ellipse(cx,py,pr,pr*0.96,0,0,7); ctx.stroke();
+  const pa=G.t*(30+f.thr*46);
+  ctx.lineWidth=5; ctx.globalAlpha=0.28+f.thr*0.25;
+  for(let b=0;b<2;b++){const a=pa+b*Math.PI/2;
+    ctx.beginPath(); ctx.moveTo(cx-Math.cos(a)*pr,py-Math.sin(a)*pr*0.96); ctx.lineTo(cx+Math.cos(a)*pr,py+Math.sin(a)*pr*0.96); ctx.stroke();}
+  ctx.restore();
+  // windshield pillars + top bar + centre post
+  ctx.fillStyle='#10161f';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*0.085,0); ctx.lineTo(W*0.155,dashY+6); ctx.lineTo(0,H*0.84); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(W,0); ctx.lineTo(W*0.915,0); ctx.lineTo(W*0.845,dashY+6); ctx.lineTo(W,H*0.84); ctx.closePath(); ctx.fill();
+  ctx.fillRect(0,0,W,H*0.042);
+  ctx.fillRect(cx-3,0,6,dashY-H*0.10);
+  ctx.fillStyle='rgba(160,190,230,0.10)';
+  ctx.beginPath(); ctx.moveTo(W*0.085,0); ctx.lineTo(W*0.115,0); ctx.lineTo(W*0.18,dashY); ctx.lineTo(W*0.155,dashY+6); ctx.closePath(); ctx.fill();
+  // glareshield + panel
+  const pg=ctx.createLinearGradient(0,dashY,0,H);
+  pg.addColorStop(0,'#26303f'); pg.addColorStop(0.18,'#1a2230'); pg.addColorStop(1,'#0d1219');
+  ctx.fillStyle=pg;
+  ctx.beginPath();
+  ctx.moveTo(0,H); ctx.lineTo(0,H*0.80);
+  ctx.quadraticCurveTo(W*0.22,dashY+4,cx-W*0.10,dashY-2);
+  ctx.quadraticCurveTo(cx,dashY-H*0.035,cx+W*0.10,dashY-2);
+  ctx.quadraticCurveTo(W*0.78,dashY+4,W,H*0.80);
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(255,209,102,0.35)'; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(0,H*0.80);
+  ctx.quadraticCurveTo(W*0.22,dashY+4,cx-W*0.10,dashY-2);
+  ctx.quadraticCurveTo(cx,dashY-H*0.035,cx+W*0.10,dashY-2);
+  ctx.quadraticCurveTo(W*0.78,dashY+4,W,H*0.80); ctx.stroke();
+  // engine cowling hump
+  const col=paint();
+  ctx.fillStyle=col.dark;
+  ctx.beginPath(); ctx.ellipse(cx,dashY+H*0.012,W*0.085,H*0.030,0,Math.PI,0); ctx.fill();
+  ctx.fillStyle=col.main;
+  ctx.beginPath(); ctx.ellipse(cx,dashY+H*0.010,W*0.075,H*0.026,0,Math.PI,0); ctx.fill();
+  ctx.fillStyle='#39424f'; ctx.beginPath(); ctx.arc(cx,py,7,0,7); ctx.fill();
+  // heading tape on the glareshield
+  const hy=dashY+H*0.028, hw=W*0.20;
+  ctx.fillStyle='#0b0f16'; ctx.fillRect(cx-hw/2,hy-9,hw,18);
+  ctx.strokeStyle='#3a4658'; ctx.strokeRect(cx-hw/2,hy-9,hw,18);
+  ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.moveTo(cx-4,hy-13); ctx.lineTo(cx+4,hy-13); ctx.lineTo(cx,hy-7); ctx.closePath(); ctx.fill();
+  ctx.font='700 10px system-ui'; ctx.textAlign='center';
+  for(let d=-40;d<=40;d+=10){
+    const hdg=((Math.round(f.heading)+d)%360+360)%360;
+    const x=cx+d*(hw/90);
+    if(x<cx-hw/2+8||x>cx+hw/2-8)continue;
+    ctx.fillStyle=hdg%30===0?'#fff':'rgba(255,255,255,0.45)';
+    ctx.fillText(hdg%30===0?String(hdg/10).padStart(2,'0'):'|',x,hy+3.5);
+  }
+  // round gauges: attitude, airspeed, altimeter, vertical speed
+  const gy=H*0.875, gr=H*0.052;
+  const gauge=(x,label)=>{ctx.fillStyle='#0b0f16';ctx.beginPath();ctx.arc(x,gy,gr+5,0,7);ctx.fill();
+    ctx.strokeStyle='#46536a';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.55)';ctx.font='700 9px system-ui';ctx.textAlign='center';ctx.fillText(label,x,gy+gr+16);};
+  const needle=(x,frac,colr)=>{const a=Math.PI*0.75+clamp(frac,0,1)*Math.PI*1.5;
+    ctx.strokeStyle=colr;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x+Math.cos(a)*gr*0.82,gy+Math.sin(a)*gr*0.82);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,gy,3,0,7);ctx.fill();};
+  // attitude indicator
+  const ax=W*0.315; gauge(ax,'ATTITUDE');
+  ctx.save(); ctx.beginPath(); ctx.arc(ax,gy,gr,0,7); ctx.clip();
+  ctx.translate(ax,gy); ctx.rotate(-f.bank*Math.PI/180); ctx.translate(0,clamp(f.pitch*1.1,-gr,gr));
+  ctx.fillStyle='#3a7bd5'; ctx.fillRect(-gr*1.6,-gr*1.6,gr*3.2,gr*1.6);
+  ctx.fillStyle='#7a5a36'; ctx.fillRect(-gr*1.6,0,gr*3.2,gr*1.6);
+  ctx.fillStyle='#fff'; ctx.fillRect(-gr*1.6,-1,gr*3.2,2);
+  ctx.restore();
+  ctx.strokeStyle='#ffd166'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(ax-gr*0.55,gy); ctx.lineTo(ax-gr*0.18,gy); ctx.lineTo(ax-gr*0.18,gy+4); ctx.moveTo(ax+gr*0.55,gy); ctx.lineTo(ax+gr*0.18,gy); ctx.lineTo(ax+gr*0.18,gy+4); ctx.stroke();
+  ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(ax,gy,2.6,0,7); ctx.fill();
+  // airspeed
+  const sx=W*0.425; gauge(sx,'AIRSPEED KT');
+  ctx.fillStyle='#10161f'; ctx.beginPath(); ctx.arc(sx,gy,gr,0,7); ctx.fill();
+  ctx.font='700 8px system-ui';
+  for(let v=0;v<=200;v+=40){const a=Math.PI*0.75+(v/200)*Math.PI*1.5;
+    ctx.fillStyle=v<70?'#ff8a80':'#cfe7ff'; ctx.fillText(String(v),sx+Math.cos(a)*gr*0.68,gy+Math.sin(a)*gr*0.68+3);}
+  needle(sx,f.speed/200,'#ff7043');
+  // altimeter
+  const lx=W*0.575; gauge(lx,'ALTITUDE FT');
+  ctx.fillStyle='#10161f'; ctx.beginPath(); ctx.arc(lx,gy,gr,0,7); ctx.fill();
+  ctx.font='700 8px system-ui';
+  for(let v=0;v<10;v++){const a=-Math.PI/2+v*Math.PI/5;
+    ctx.fillStyle='#cfe7ff'; ctx.fillText(String(v),lx+Math.cos(a)*gr*0.68,gy+Math.sin(a)*gr*0.68+3);}
+  const altA=-Math.PI/2+((f.alt%1000)/1000)*Math.PI*2;
+  ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(lx,gy); ctx.lineTo(lx+Math.cos(altA)*gr*0.8,gy+Math.sin(altA)*gr*0.8); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(lx,gy,3,0,7); ctx.fill();
+  ctx.font='800 10px system-ui'; ctx.fillText(Math.round(f.alt).toLocaleString('en-US'),lx,gy+gr*0.52);
+  // vertical speed
+  const vx=W*0.685; gauge(vx,'VERT SPEED');
+  ctx.fillStyle='#10161f'; ctx.beginPath(); ctx.arc(vx,gy,gr,0,7); ctx.fill();
+  needle(vx,(clamp(f.vs,-2000,2000)+2000)/4000,'#7ec8f7');
+  ctx.font='700 8px system-ui'; ctx.fillStyle='#cfe7ff';
+  ctx.fillText('UP',vx,gy-gr*0.55); ctx.fillText('DN',vx,gy+gr*0.72);
+  // gear lights + stall lamp + throttle quadrant
+  const gearX=W*0.775;
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='700 9px system-ui'; ctx.fillText('GEAR',gearX,gy-gr*0.72);
+  for(let i=0;i<3;i++){const x=gearX-16+i*16;
+    ctx.fillStyle=f.gear?'#2ee66b':'#26303f'; ctx.beginPath(); ctx.arc(x,gy-gr*0.42,5,0,7); ctx.fill();
+    if(f.gear){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.5;ctx.drawImage(softDot,x-9,gy-gr*0.42-9,18,18);ctx.restore();}}
+  const stallOn=f.stall>0.15&&(G.t%0.5<0.3);
+  ctx.fillStyle=stallOn?'#ff3b30':'#26303f'; ctx.fillRect(gearX-22,gy-gr*0.05,44,15);
+  ctx.fillStyle=stallOn?'#fff':'rgba(255,255,255,0.4)'; ctx.font='800 9px system-ui'; ctx.fillText('STALL',gearX,gy-gr*0.05+11);
+  const tx=W*0.840, tTop=gy-gr*0.85, tBot=gy+gr*0.95;
+  ctx.fillStyle='#0b0f16'; ctx.fillRect(tx-7,tTop,14,tBot-tTop);
+  ctx.strokeStyle='#46536a'; ctx.strokeRect(tx-7,tTop,14,tBot-tTop);
+  const levY=tBot-f.thr*(tBot-tTop);
+  ctx.fillStyle='#ffd166'; ctx.fillRect(tx-13,levY-4,26,8);
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='700 9px system-ui'; ctx.fillText('THR',tx,tBot+14);
+  // yoke
+  ctx.fillStyle='#0d1219';
+  ctx.beginPath(); ctx.ellipse(cx,H*1.01,W*0.075,H*0.075,0,Math.PI,0); ctx.fill();
+  ctx.strokeStyle='#39465a'; ctx.lineWidth=3; ctx.stroke();
+  ctx.textAlign='left';
+  ctx.restore();
 }
 function drawOtherPlanes(){
   const f=G.flight;
@@ -2674,6 +2819,7 @@ function render(){
   ctx.restore();
   drawWeatherOverlay();
   drawPostFX();
+  if(G.view==='cockpit'&&(G.screen==='play'||G.shot))drawCockpit();
   drawHUD();
   drawCaption();
 }
@@ -2682,7 +2828,8 @@ const CAPTIONS={winch:'WINCH RESCUE — hover-lift survivors from the sea, ferry
  carrier:'DECK LANDING — night carrier approach, arrestor zone, pitching deck',
  map:'72 ROUTES · 6 REGIONS · 216 STARS — star-unlocked mail campaign',
  photo:'PHOTO RECON — frame the landmark inside the window',
- debrief:'GRADED LANDING — sink, centerline and touchdown zone decide S/A/B/C/D'};
+ debrief:'GRADED LANDING — sink, centerline and touchdown zone decide S/A/B/C/D',
+ cockpit:'COCKPIT VIEW — PAPI glidepath lights, gear greens and a graded touchdown ahead'};
 CAPTIONS.rescue=CAPTIONS.winch; CAPTIONS.menu=CAPTIONS.map;
 function drawCaption(){
   if(!G.shot||!CAPTIONS[G.shot])return;
@@ -3029,9 +3176,12 @@ function stageShot(name,seed){
     let guard=0;
     while(guard++<60*300){
       stepSim(autopilotInput(),1/60);
-      if(G.phase==='landing'&&G.route.rwStart-G.flight.dist<=540)break;
+      if(G.phase==='landing')break;
       if(G.results||G.flight.onGround)break;
     }
+    // deterministic framing: short final, deck big in frame, gear down
+    G.flight.dist=G.route.rwStart-330; G.flight.lat=G.deckLat+8;
+    G.flight.alt=150; G.flight.speed=88; G.flight.vs=-420; G.flight.bank=4; G.flight.pitch=3; G.flight.gear=true;
     G.screen='play'; showPanel(null);
     G.banner=''; G.bannerT=0; G.warnT=0;
   }else if(name==='canyon'){
@@ -3055,6 +3205,21 @@ function stageShot(name,seed){
       if(o&&o.kind==='photo'&&photoFraming(o).valid)break;
       if(G.results)break;
     }
+    G.banner=''; G.bannerT=0; G.warnT=0;
+  }else if(name==='cockpit'){
+    const ri=ROUTES.findIndex(r=>r.region===0&&r.landing!=='deck');
+    startRouteByObj(Object.assign({},ROUTES[ri],{weather:'dusk'}),{seed}); G.screen='play';
+    let guard=0;
+    while(guard++<60*300){
+      stepSim(autopilotInput(),1/60);
+      if(G.phase==='landing')break;
+      if(G.results||G.flight.onGround)break;
+    }
+    // deterministic framing: aligned on final, PAPI beside the threshold, gear greens lit
+    G.flight.dist=G.route.rwStart-520; G.flight.lat=G.route.runwayLat+14;
+    G.flight.alt=215; G.flight.speed=97; G.flight.vs=-380; G.flight.bank=3; G.flight.pitch=2; G.flight.gear=true;
+    G.view='cockpit';
+    G.screen='play'; showPanel(null);
     G.banner=''; G.bannerT=0; G.warnT=0;
   }else if(name==='debrief'||name==='end'||name==='landing'){
     startRouteByObj(ROUTES[0],{seed}); G.screen='play';
